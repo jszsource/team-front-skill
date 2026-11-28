@@ -1,5 +1,7 @@
 # team-front-skill
 
+<p align="center"><img src="assets/banner.jpeg" alt="Team Front Skill — AI-powered frontend engineering standards" width="100%"></p>
+
 🇦🇿 [Azərbaycanca oxu](README.az.md)
 
 Claude Code package with the team's frontend standards for Next.js and React.
