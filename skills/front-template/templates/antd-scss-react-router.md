@@ -105,7 +105,7 @@ interface ImportMetaEnv {
 ├── .prettierrc.json  .prettierignore  commitlint.config.mjs
 ├── .env.example  .nvmrc  CLAUDE.md
 ├── .husky/{pre-commit,commit-msg,pre-push}
-├── .github/workflows/ci.yml
+├── .github/workflows/{ci,security}.yml
 ├── e2e/{a11y.ts,specs/smoke.spec.ts}
 └── src/
     ├── app/
@@ -878,7 +878,7 @@ without the Tailwind/shadcn rows:
 | --- | --- |
 | `eslint.config.mjs` — **React `antd-scss-react-router` variant** (incl. the `antd` `message`/`notification`, `sonner` and static `Modal.*` restrictions from `ui-antd-scss.md`); husky, lint-staged, commitlint, scripts (`"typecheck": "tsc -b"`), `.nvmrc` | `../team-frontend/references/tooling.md` |
 | `.prettierrc.json` — the team config **without** `plugins` / `tailwindStylesheet` (no `prettier-plugin-tailwindcss` in this profile; all other settings unchanged), `.prettierignore` | `../team-frontend/references/tooling.md` |
-| `.github/workflows/ci.yml` (`VITE_API_URL` placeholder in `env:`) | `../team-frontend/references/ci.md` |
+| `.github/workflows/ci.yml` (`VITE_API_URL` placeholder in `env:`), `.github/workflows/security.yml` (gitleaks + CodeQL) | `../team-frontend/references/ci.md` |
 | `playwright.config.ts` (Vite `preview` on 4173), `e2e/a11y.ts`, `e2e/specs/smoke.spec.ts` | `project.md` "Common to both", `../team-frontend/references/e2e-playwright.md` |
 | `shared/lib/safe-url.ts` (+ test); `sanitize.ts` only when HTML is rendered | `../team-frontend/references/security.md` |
 | `AntdProvider`, `theme.ts`, `notify.ts`, `NotifyBridge`, `FormField`, `styles/globals.scss`, `_mixins.scss` breakpoints | `../team-frontend/references/ui-antd-scss.md` |

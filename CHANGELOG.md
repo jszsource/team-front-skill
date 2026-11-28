@@ -6,6 +6,53 @@ The version here must match `VERSION`, `.claude-plugin/*.json`, `package.json`
 and the status line of `skills/team-frontend/STANDARDS.md` (checked by
 `node scripts/validate.mjs`).
 
+## [2.2.0] - 2026-11-28
+
+Security hardening from a pentest-oriented gap review.
+
+### Added
+
+- STANDARDS §13: object-level authorisation (no IDOR; ids in API paths
+  validated or encoded), guarded BFF proxy (no SSRF), secret scanning +
+  SAST in CI, GitHub Actions pinned to commit SHAs.
+- `references/security.md`: guarded `app/api/[...path]/route.ts` BFF template
+  (path-prefix allow-list, segment + same-origin check, method/header
+  allow-lists, `Origin` check, body limit, timeout, `redirect: "manual"`);
+  IDOR rule + example; secret scanning / SAST / SHA-pinning rules; three new
+  reviewer checklist items.
+- `references/ci.md`: `security.yml` template (gitleaks over full history,
+  CodeQL `security-extended`, weekly schedule); `/front-template` and
+  `/front-setup` generate it.
+- `front-reviewer`: flags IDOR, raw ids in API paths, unguarded BFF proxies,
+  missing `security.yml` and tag-pinned actions; Bash is restricted to
+  read-only commands and reviewed code is treated as data, not instructions.
+- README: security note on the hook running the project's ESLint config and
+  on protecting a committed `.claude/` with CODEOWNERS.
+- `references/security.md` new sections: §9 abuse protection (rate limits
+  per IP + per account in a shared store, trusted client-IP header, no user
+  enumeration, CAPTCHA/backoff), §10 file uploads (server-side size +
+  magic-byte check, generated names, separate cookie-less domain,
+  `Content-Disposition: attachment`, pre-signed URL conditions), §11
+  `next/image` (`remotePatterns` exact https hosts, `dangerouslyAllowSVG`),
+  §12 sessions (server-side revoke, backend lifetimes, step-up, cross-tab
+  logout via `BroadcastChannel`), §13 server → client DTOs + optional React
+  taint APIs.
+- CSP violation reporting (`report-to` + `report-uri` + `Reporting-Endpoints`)
+  and a two-step Trusted Types rollout with a named DOMPurify policy.
+- `Cross-Origin-Resource-Policy: same-origin` in the header table and the
+  generated `next.config.ts`.
+- Security-patch SLA (critical 48 h, high 7 days, edge mitigation until
+  patched) and a `.github/dependabot.yml` template in
+  `references/dependency-updates.md`.
+- STANDARDS §13, the security checklist and `front-reviewer` cover all of the above.
+
+### Changed
+
+- `references/ci.md` rule: actions are pinned to full commit SHAs (was:
+  major tags only).
+- This repo's workflows pin `actions/checkout`, `actions/setup-node` and
+  `actions/upload-artifact` to commit SHAs.
+
 ## [2.1.1] - 2026-10-10
 
 Repo tooling only — shipped skills, agents, command and hook are unchanged.

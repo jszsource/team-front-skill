@@ -156,7 +156,7 @@ export default defineConfig(({ mode }) => {
 ├── eslint.config.mjs          # React `shadcn-tailwind-tanstack-router` variant from tooling.md
 ├── .prettierrc.json  commitlint.config.mjs  components.json  .env.example  .nvmrc
 ├── .husky/{pre-commit,commit-msg,pre-push}
-├── .github/workflows/ci.yml
+├── .github/workflows/{ci,security}.yml
 ├── e2e/{a11y.ts,specs/smoke.spec.ts}
 └── src/
     ├── main.tsx
@@ -274,7 +274,7 @@ never axios (`../team-frontend/references/http-axios.md`).
 ├── vitest.config.mts  playwright.config.ts  eslint.config.mjs  components.json
 ├── .prettierrc.json  commitlint.config.mjs  .env.example  .nvmrc
 ├── .husky/{pre-commit,commit-msg,pre-push}
-├── .github/workflows/ci.yml
+├── .github/workflows/{ci,security}.yml
 ├── e2e/{a11y.ts,specs/smoke.spec.ts}
 └── src/
     ├── app-layer/
@@ -367,6 +367,7 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
 ];
 
 const nextConfig: NextConfig = {
@@ -487,7 +488,7 @@ Take these verbatim from `../team-frontend/references/`:
 | `tsconfig` strict options (`noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`); `typecheck`: Next `tsc --noEmit`, Vite `tsc -b` | `tooling.md` |
 | husky hooks (detected runner: `npx` / `pnpm exec` / `yarn` / `bunx`), lint-staged, commitlint, scripts incl. `test:e2e` | `tooling.md` |
 | `.nvmrc` (`22`) + `"engines": { "node": ">=22" }` | `tooling.md` |
-| `.github/workflows/ci.yml` — detected-manager variant; Next adds the `.next/cache` step; `env:` gets non-secret placeholders for build-time env (Next `NEXT_PUBLIC_API_URL` + `API_URL`, Vite `VITE_API_URL` = `https://api.example.com`) | `ci.md` |
+| `.github/workflows/ci.yml` + `security.yml` (gitleaks + CodeQL) — detected-manager variant; Next adds the `.next/cache` step; `env:` gets non-secret placeholders for build-time env (Next `NEXT_PUBLIC_API_URL` + `API_URL`, Vite `VITE_API_URL` = `https://api.example.com`) | `ci.md` |
 | `e2e/a11y.ts` (`expectNoA11yViolations`) | `e2e-playwright.md` |
 | `shared/lib/safe-url.ts` (`safeHref`, `safeRedirect`); `sanitize.ts` only when the app renders HTML (adds `dompurify`) | `security.md` |
 | `components.json` FSD aliases, `cn()`, `globals.css` tokens | `ui-tailwind-shadcn.md` |

@@ -2,7 +2,8 @@
 
 `.github/workflows/ci.yml` gates every PR and push to `main`:
 `lint` → `typecheck` → `test:coverage` → `build`, plus `audit` and Playwright
-E2E as separate jobs. Same scripts as `tooling.md`; nothing runs in CI that
+E2E as separate jobs. `.github/workflows/security.yml` adds secret scanning
+and SAST. Same scripts as `tooling.md`; nothing runs in CI that
 can't be run locally.
 
 ## Prerequisites
@@ -90,8 +91,63 @@ jobs:
           retention-days: 7
 ```
 
-Jobs run in parallel; branch protection should require `quality`, `audit` and
-`e2e`.
+Jobs run in parallel; branch protection should require `quality`, `audit`,
+`e2e` and the two `security.yml` jobs below (`secrets`, `codeql`).
+
+## `security.yml` — secret scanning + SAST (STANDARDS §13)
+
+Separate workflow so CodeQL can get `security-events: write` without widening
+`ci.yml`. Both jobs run on every PR and push to `main`, CodeQL also weekly.
+
+```yaml
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history: a secret removed in a later commit is still leaked
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 \
+            git /repo --redact --verbose --exit-code 1
+
+  codeql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v3
+```
+
+- False positive in gitleaks → a `.gitleaks.toml` allow-list entry with a
+  comment saying why (or `gitleaks:allow` on that line) — never disable the job.
+- A real hit: rotate the secret first, then clean history if needed
+  (`security.md`, "Env and secrets"). Removing it from the branch is not enough.
+- CodeQL alerts are triaged in the repo's code-scanning view; new
+  high/critical alerts block merge (branch protection → code scanning rule).
+- Docker image tag pinned to an exact version (or `@sha256:` digest), never
+  `latest`.
 
 ## Package-manager variants
 
@@ -153,9 +209,14 @@ the step. Next: point `path` at `.next/static/chunks/**/*.js` or keep
 
 ## Rules
 
-- Action references use major version tags only (`actions/checkout@v4`,
-  `actions/setup-node@v4`, `actions/upload-artifact@v4`, `actions/cache@v4`,
-  `pnpm/action-setup@v4`, `oven-sh/setup-bun@v2`).
+- Actions are pinned to a **full commit SHA** with the version as a comment:
+  `uses: actions/checkout@<40-char sha> # v4.x.y`. A tag can be moved by
+  whoever controls the action repo; a SHA can't. The templates above show
+  major tags (`actions/checkout@v4`, `actions/setup-node@v4`,
+  `actions/upload-artifact@v4`, `actions/cache@v4`, `pnpm/action-setup@v4`,
+  `oven-sh/setup-bun@v2`, `github/codeql-action/*@v3`) for readability —
+  resolve each to the SHA of its latest release when writing the real file.
+  Dependabot/Renovate (`github-actions` ecosystem) keeps the SHAs current.
 - Always frozen/immutable installs — CI never rewrites the lockfile.
 - `permissions: contents: read` by default; widen per job only when needed.
 - Never `continue-on-error` on lint/typecheck/test/build to "get green".

@@ -163,6 +163,15 @@ installers copy it to `.claude/hooks/` and add it to `.claude/settings.json`
 (other settings are kept). Turn it off with `TEAM_FRONT_HOOK=off`, or only the
 ESLint part with `TEAM_FRONT_HOOK_ESLINT=off`.
 
+> **Security note.** The ESLint step runs the project's own
+> `node_modules/eslint` and its `eslint.config.*` (JavaScript) — i.e. code from
+> the repository — after every edit Claude makes. In a repository you don't
+> trust, set `TEAM_FRONT_HOOK_ESLINT=off` (or `TEAM_FRONT_HOOK=off`) before
+> starting Claude there. A copy install puts the hook in the project's
+> committed `.claude/hooks/`, so anyone who can push can change what runs on
+> every teammate's machine: protect `.claude/` with CODEOWNERS and review
+> changes to it like CI config.
+
 ## Use
 
 - Just work: "create a product list page", "add login with refresh token" → the

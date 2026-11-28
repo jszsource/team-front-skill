@@ -97,7 +97,8 @@ report (do not write `CLAUDE.md` either — report the profile you would record)
      `@axe-core/playwright` helper, `test:e2e` script, `.gitignore` entries
      (`references/e2e-playwright.md`)
    - CI: `.github/workflows/ci.yml` with frozen install, lint, typecheck,
-     test:coverage, build, audit, E2E (`references/ci.md`)
+     test:coverage, build, audit, E2E, plus `security.yml` (gitleaks secret
+     scan + CodeQL), actions pinned to commit SHAs (`references/ci.md`)
    - UI: `next` / `shadcn-tailwind-tanstack-router` → Tailwind v4 + `cn()`,
      shadcn `components.json` aliases (`shared/ui`), `sonner`;
      `antd-scss-react-router` → `antd` v5 (+ React 19 patch import first in

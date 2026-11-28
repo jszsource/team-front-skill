@@ -161,6 +161,15 @@ qeydiyyata alır; installer-lər onu `.claude/hooks/`-a kopyalayır və
 `.claude/settings.json`-a əlavə edir (digər ayarlar saxlanılır). Söndürmək:
 `TEAM_FRONT_HOOK=off`, yalnız ESLint hissəsini: `TEAM_FRONT_HOOK_ESLINT=off`.
 
+> **Təhlükəsizlik qeydi.** ESLint addımı layihənin öz `node_modules/eslint`-ini
+> və `eslint.config.*` (JavaScript) faylını, yəni repozitoriyanın kodunu,
+> Claude-un hər edit-indən sonra işə salır. Etibar etmədiyin repozitoriyada
+> Claude-u başlatmazdan əvvəl `TEAM_FRONT_HOOK_ESLINT=off` (və ya
+> `TEAM_FRONT_HOOK=off`) təyin et. Copy install hook-u layihənin commit olunan
+> `.claude/hooks/` qovluğuna qoyur, yəni push icazəsi olan hər kəs komandanın
+> hər üzvünün maşınında nəyin işləyəcəyini dəyişə bilər: `.claude/`-ı
+> CODEOWNERS ilə qoru və dəyişikliklərini CI konfiqurasiyası kimi review et.
+
 ## İstifadə
 
 - Sadəcə işlə: "create a product list page", "add login with refresh token" →

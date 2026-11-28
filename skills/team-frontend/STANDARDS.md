@@ -1,6 +1,6 @@
 # Frontend Engineering Standards
 
-> Status: **v2.1.1** · Owner: Frontend Team · Last reviewed: 2026-10-10
+> Status: **v2.2.0** · Owner: Frontend Team · Last reviewed: 2026-11-28
 > Applies to: every Next.js and React (SPA) project owned by the team (profiles: §1.1).
 > This document is the single source of truth. The `team-frontend` skill, the
 > `front-reviewer` / `front-refactorer` agents and the `/front-setup` command all
@@ -591,17 +591,38 @@ Details, templates and the reviewer checklist: `references/security.md`.
   `'unsafe-inline'` in `script-src`.
 - Security headers set on every HTML response (HSTS, `X-Content-Type-Options`,
   `Referrer-Policy`, `X-Frame-Options` / `frame-ancestors`, `Permissions-Policy`,
-  `Cross-Origin-Opener-Policy`); Next `poweredByHeader: false`.
+  `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`); Next
+  `poweredByHeader: false`. CSP reports go to the error tracker
+  (`report-to` + `report-uri`); Trusted Types (`require-trusted-types-for
+  'script'`) rolled out Report-Only first, then enforced.
 - XSS: no `dangerouslySetInnerHTML` without the DOMPurify helper
   (`sanitizeHtml`); no `innerHTML` / `eval`; user-supplied URLs pass `safeHref`
   (no `javascript:`); redirect targets pass `safeRedirect` (no open redirects).
 - Cookies / CSRF: rules in §6; no state changes on `GET`.
 - Every Server Action and mutating route handler authenticates, authorises and
   zod-validates its input itself — `proxy.ts` is for redirects, not authorization.
+- Object-level authorisation (no IDOR): check the user may access *this*
+  record (owner / tenant), not only the action type; ids that go into an API
+  path are zod-validated or `encodeURIComponent`'d.
+- A BFF proxy (`app/api/[...path]`) uses the guarded template: path-prefix
+  allow-list, segment + same-origin check, method/header allow-lists, `Origin`
+  check on non-`GET`, body limit, timeout, `redirect: "manual"` (no SSRF).
 - Secrets only server-side (`env.server.ts`); nothing secret in
   `NEXT_PUBLIC_*` / `VITE_*`; leaked secrets are rotated.
+- Rate limits (per IP + per account, shared store) on login, reset, OTP and
+  expensive or mail/SMS-sending actions; no user enumeration.
+- Uploads: server-side size and magic-byte checks, generated names, served
+  as attachments from a separate domain; no user SVG/HTML served inline.
+  `next/image`: exact https `remotePatterns`, `dangerouslyAllowSVG` off.
+- Sessions: logout revokes server-side and propagates across tabs; lifetimes
+  enforced by the backend; sensitive actions need recent re-authentication.
+- Server → client data (RSC props, action results) goes through a DTO; never
+  whole backend objects, tokens or server config.
+- Framework security patches: critical within 48 h, high within 7 days;
+  Dependabot/Renovate with security updates on.
 - Lockfile committed, frozen install + package-manager audit (high, production
-  deps) in CI.
+  deps) in CI; secret scanning (gitleaks) and SAST (CodeQL) on every PR;
+  GitHub Actions pinned to commit SHAs.
 - Third-party scripts: team-approved, CSP-listed, nonce or SRI, consent-gated.
 
 ---

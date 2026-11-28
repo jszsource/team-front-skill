@@ -76,3 +76,30 @@ If everything is current, say so in one line and continue.
 - Don't mix dependency upgrades with feature work in one commit.
 - Canary/beta/rc versions: never, unless the user asks.
 - Upgrade with the project's own manager only — never create a second lockfile.
+- Security advisories bypass the regular cycle: critical within 48 h, high
+  within 7 days (`security.md` §7). Still propose before upgrading.
+- A dependency bot is configured for `npm` and `github-actions`; framework
+  majors stay manual:
+
+```yaml
+# .github/dependabot.yml
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch: { update-types: [minor, patch] }
+    ignore:
+      - dependency-name: "next"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+```
+
+  Turn on "Dependabot security updates" in the repo settings — security PRs
+  are not affected by `ignore`.
