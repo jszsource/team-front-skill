@@ -1,6 +1,6 @@
 # Frontend Engineering Standards
 
-> Status: **v2.2.0** · Owner: Frontend Team · Last reviewed: 2026-11-28
+> Status: **v2.3.0** · Owner: Frontend Team · Last reviewed: 2026-12-12
 > Applies to: every Next.js and React (SPA) project owned by the team (profiles: §1.1).
 > This document is the single source of truth. The `team-frontend` skill, the
 > `front-reviewer` / `front-refactorer` agents and the `/front-setup` command all
@@ -16,10 +16,10 @@
 
 | Concern            | Next.js project                          | React SPA — `shadcn-tailwind-tanstack-router` | React SPA — `antd-scss-react-router` |
 | ------------------ | ---------------------------------------- | ----------------------------------- | ----------------------------------- |
-| Framework          | Next.js (latest stable, App Router)      | React 19 + Vite                     | React 19 + Vite                     |
+| Framework          | Next.js (latest stable, App Router)      | React 19 + Vite (or Rsbuild, §1.2)  | React 19 + Vite (or Rsbuild, §1.2)  |
 | Routing            | Next.js file-system router (App Router)  | **TanStack Router** (file-based)    | **React Router** (data mode, `createBrowserRouter`) |
 | Architecture       | **Feature-Sliced Design** (adapted)      | **Feature-Sliced Design**           | **Feature folders** (§2.5)          |
-| Language           | TypeScript, `strict: true`               | TypeScript, `strict: true`          | TypeScript, `strict: true`          |
+| Language           | TypeScript 5.x, `strict: true`           | TypeScript, `strict: true` — 5.x with Vite, 7 with Rsbuild (§1.2) | same as left |
 | Styling / UI       | **Tailwind CSS v4** + **shadcn/ui**      | **Tailwind CSS v4** + **shadcn/ui** | **Ant Design v5** + **SCSS modules** (no Tailwind) |
 | Server state       | RSC + `serverFetch`; **TanStack Query** on client | **TanStack Query**         | **TanStack Query**                  |
 | Client state       | **Zustand**                              | **Zustand**                         | **Zustand**                         |
@@ -31,14 +31,15 @@
 | E2E + a11y tests   | **Playwright** + `@axe-core/playwright`  | **Playwright** + `@axe-core/playwright` | **Playwright** + `@axe-core/playwright` |
 | Monitoring         | **Sentry** (`@sentry/nextjs`) + Web Vitals | **Sentry** (`@sentry/react`) + `web-vitals` | **Sentry** (`@sentry/react`) + `web-vitals` |
 | i18n (>1 locale)   | **next-intl**                            | **react-i18next** + ICU             | **react-i18next** + ICU             |
-| Lint / format      | ESLint (flat config, type-checked) + Prettier | same                           | same                                |
+| Lint / format      | ESLint (flat config, type-checked) + Prettier | ESLint + Prettier, or Oxlint (type-aware) + Prettier (§1.2) | same as left |
 | Git hooks          | husky + lint-staged + commitlint         | same                                | same                                |
 | CI                 | GitHub Actions (`references/ci.md`)      | same                                | same                                |
 | Package manager    | detected from `packageManager` / lockfile (npm, pnpm, yarn, bun) | same        | same                                |
 
 Rule: never introduce a second library for a concern already covered above
 (no Redux, no SWR, no other fetch wrappers besides `serverFetch` for Next server
-code, no MUI/Chakra, never two UI kits or two routers in one project, no second
+code, no MUI/Chakra, never two UI kits, routers, bundlers or linters in one project (no Vite +
+Rsbuild, no ESLint + Oxlint), no second
 lockfile).
 
 ### 1.1 Profiles
@@ -59,6 +60,7 @@ The choice is recorded in the project's `CLAUDE.md` (written by `/front-setup`):
 ## Frontend profile
 
 - profile: antd-scss-react-router   # next | shadcn-tailwind-tanstack-router | antd-scss-react-router | legacy
+- toolchain: vite-eslint            # React SPAs only: vite-eslint | rsbuild-oxlint (§1.2)
 ```
 
 **The existing code wins.** Before writing, reviewing or refactoring, look at
@@ -86,6 +88,41 @@ the project's real structure (`src/` folders, router and UI dependencies):
 Every rule in this document applies to all profiles unless it names one.
 Rules written with FSD paths map to `antd-scss-react-router` paths via the table in
 `references/feature-architecture.md`.
+
+### 1.2 SPA toolchain
+
+A React SPA also picks **one toolchain** when it is created. The toolchain is
+independent of the profile: both SPA profiles work with both toolchains.
+Next.js projects have no toolchain choice (Next build, ESLint, TypeScript 5.x).
+
+| Toolchain | Bundler | Linter | TypeScript | Use for |
+| --- | --- | --- | --- | --- |
+| **`vite-eslint`** (default) | Vite | ESLint flat config + `typescript-eslint` (type-checked) | 5.x (`typescript-eslint` does not support 7) | the proven default |
+| **`rsbuild-oxlint`** | Rsbuild (Rspack) | Oxlint, type-aware via `oxlint-tsgolint` | **7** (native compiler) | large SPAs where build, lint and typecheck speed matters |
+
+- Everything else is the same for both: profile rules, Prettier, Vitest (a
+  standalone `vitest.config.mts`), Playwright, husky + lint-staged, CI, scripts
+  (`lint`, `typecheck`, `build` …), security, budgets.
+- The team lint rules (§11) are one list. `rsbuild-oxlint` meets it with
+  `.oxlintrc.json`: native Oxlint rules first, ESLint plugins through Oxlint
+  `jsPlugins` only where no native rule exists
+  (`references/toolchain-rsbuild-oxlint.md`).
+- Browser-safe env vars: Vite `VITE_*`, Rsbuild `PUBLIC_*` (both are public,
+  §5).
+- Recorded as the `- toolchain:` line of the `CLAUDE.md` section (§1.1). No
+  line in an SPA = `vite-eslint`.
+
+Detection — the existing code wins here too:
+
+| Found in the project | Toolchain |
+| --- | --- |
+| `vite` + `vite.config.*`, `eslint.config.*` | `vite-eslint` |
+| `@rsbuild/core` + `rsbuild.config.*`, `oxlint` + `.oxlintrc.json` | `rsbuild-oxlint` |
+| One from each row (e.g. Rsbuild + ESLint) | mixed: follow the bundler and linter the code uses, report the deviation, don't switch unasked |
+| Empty / new SPA | the `CLAUDE.md` line if present, else ask (default `vite-eslint`) |
+
+Switching an existing project between toolchains is a separate, explicitly
+requested migration (`references/toolchain-rsbuild-oxlint.md` → "Migrating").
 
 ---
 
@@ -301,10 +338,11 @@ manual `useMemo` / `useCallback` are only added when profiling shows a need.
 - Metadata via `generateMetadata` / `metadata` export, never manual `<head>`.
 - Every route segment with data has `loading.tsx` and `error.tsx`; the app has
   `global-error.tsx`; both report errors (§14).
-- Env vars: server-only by default; `NEXT_PUBLIC_*` (and `VITE_*` in React mode)
-  are public — only values safe in the browser. Browser-safe values are exposed
-  mode-neutrally from `shared/config/env.ts` as `env.API_URL` (Next:
-  `NEXT_PUBLIC_API_URL`, Vite: `VITE_API_URL`). Next server values/secrets live
+- Env vars: server-only by default; `NEXT_PUBLIC_*` (and in React mode `VITE_*`
+  / Rsbuild `PUBLIC_*`, §1.2) are public — only values safe in the browser.
+  Browser-safe values are exposed mode-neutrally from `shared/config/env.ts` as
+  `env.API_URL` (Next: `NEXT_PUBLIC_API_URL`, Vite: `VITE_API_URL`, Rsbuild:
+  `PUBLIC_API_URL`). Next server values/secrets live
   in `shared/config/env.server.ts` with `import 'server-only'` (`serverEnv.API_URL`).
   Validate both with zod; `process.env` is read only in `shared/config/env*.ts`.
 - `server-only` package import in any module that must never reach the client.
@@ -513,14 +551,15 @@ Details: `references/testing-vitest.md`, `references/e2e-playwright.md`.
 
 ## 11. Tooling and Git
 
-Details: `references/tooling.md`, `references/ci.md`.
+Details: `references/tooling.md`, `references/ci.md`; toolchain
+`rsbuild-oxlint`: `references/toolchain-rsbuild-oxlint.md`.
 
 - **Package manager is detected** (`packageManager` field, else lockfile:
   `package-lock.json` → npm, `pnpm-lock.yaml` → pnpm, `yarn.lock` → yarn,
   `bun.lock`/`bun.lockb` → bun). All commands, husky hooks and CI use it;
   never a second lockfile. Examples in this package use npm — translate.
 - `husky` hooks (run through the detected manager):
-  - `pre-commit` → `lint-staged` (eslint --fix, prettier --write on staged files)
+  - `pre-commit` → `lint-staged` (eslint --fix or oxlint --fix, prettier --write on staged files)
   - `commit-msg` → `commitlint` (Conventional Commits)
   - `pre-push` → `typecheck` + `test` (whole repo, keep < ~1 min; E2E, build
     and audit run in CI)
@@ -543,9 +582,21 @@ Details: `references/tooling.md`, `references/ci.md`.
   `@typescript-eslint/no-explicit-any` (warn), `eqeqeq`, `prefer-const`,
   `no-var`, `no-debugger`. React/a11y/type-checked rules are scoped to `src/`,
   not to config files. `lint` runs with `--max-warnings 0` in CI and pre-commit.
+- Toolchain `rsbuild-oxlint` (§1.2): the same rules in `.oxlintrc.json` with
+  `options.typeAware: true` (`oxlint-tsgolint`) and `maxWarnings: 0`. Native
+  Oxlint rules cover `typescript` (incl. every type-checked rule of
+  `recommendedTypeChecked`), `react` (Rules of Hooks, `exhaustive-deps`, React
+  Compiler rules, `only-export-components`), `jsx-a11y`, `import/no-duplicates`,
+  `no-unused-vars` (replaces `unused-imports`), `max-lines`, `no-console`,
+  `no-restricted-imports`, `no-restricted-properties`. Loaded via `jsPlugins`:
+  `eslint-plugin-boundaries`, `eslint-plugin-import` (only `order`),
+  `@tanstack/eslint-plugin-query`, `@tanstack/eslint-plugin-router`. No
+  `eslint` config file and no `eslint-config-prettier` (Oxlint has no
+  formatting rules).
 - `tsconfig`: `strict`, `noUnusedLocals`, `noUnusedParameters`,
   `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`; unused-but-required
-  names are prefixed `_`.
+  names are prefixed `_`. `typecheck` = `tsc` of the project's TypeScript
+  (5.x; 7 in `rsbuild-oxlint`, where `tsc` is the native compiler).
 - Prettier (`.prettierrc.json`, plugins listed explicitly):
   `{ "semi": true, "singleQuote": false, "trailingComma": "all",
   "bracketSpacing": true, "bracketSameLine": false, "arrowParens": "always",
@@ -572,7 +623,8 @@ Details: `references/dependency-updates.md`.
   before a dependency-related task — at most once per session (reuse the
   result; re-run only after the lockfile changed). Core packages: `next`,
   `react`, `@tanstack/*`, `zustand`, `axios`, `tailwindcss`, `vitest`,
-  `typescript`, `eslint`. Use the detected package manager (`npm outdated
+  `typescript`, `eslint` (toolchain `rsbuild-oxlint`: `@rsbuild/core`, `oxlint`,
+  `oxlint-tsgolint`). Use the detected package manager (`npm outdated
   --json`, `pnpm outdated --format json`, `npm view` / `pnpm view <pkg> version`).
 - Patch/minor: propose update and run it **after confirmation**.
 - Major: summarise breaking changes, propose a migration plan (use official
@@ -586,7 +638,7 @@ Details: `references/dependency-updates.md`.
 
 Details, templates and the reviewer checklist: `references/security.md`.
 
-- **CSP required.** Next: per-request nonce set in `proxy.ts`; React (Vite):
+- **CSP required.** Next: per-request nonce set in `proxy.ts`; React (Vite or Rsbuild):
   CSP header from the host (build-only `<meta>` as fallback). No
   `'unsafe-inline'` in `script-src`.
 - Security headers set on every HTML response (HSTS, `X-Content-Type-Options`,
@@ -647,7 +699,8 @@ Details: `references/observability.md`.
 - **Budgets (p75, mobile):** JS first load ≤ 170 kB gzip per route, LCP ≤ 2.5 s,
   INP ≤ 200 ms, CLS ≤ 0.1, TTFB ≤ 800 ms. Over budget needs a PR justification
   and a follow-up ticket. Bundle analysis: `@next/bundle-analyzer` /
-  `rollup-plugin-visualizer`; `size-limit` in CI optional (recommended for Vite).
+  `rollup-plugin-visualizer` (Vite) / Rsdoctor (Rsbuild); `size-limit` in CI
+  optional (recommended for SPAs).
 
 ---
 

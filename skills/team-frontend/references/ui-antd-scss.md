@@ -377,7 +377,7 @@ action) · Error (`Result status="error"` / `ErrorState` + retry) · Success.
   drag-and-drop, rich editors, charts, `DatePicker` locales
   (`await import("dayjs/locale/az")`), export dialogs —
   `const ExportModal = lazy(() => import("./ExportModal"));`.
-- Watch the route budget (§14): `rollup-plugin-visualizer` shows which AntD
+- Watch the route budget (§14): `rollup-plugin-visualizer` (Rsbuild: Rsdoctor) shows which AntD
   components land in each chunk; import only what a route uses.
 
 ## Testing

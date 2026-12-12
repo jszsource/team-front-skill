@@ -9,6 +9,10 @@ npm i @tanstack/react-router @tanstack/react-query zustand axios
 npm i -D @tanstack/router-plugin @tanstack/router-devtools @tanstack/eslint-plugin-router
 ```
 
+Toolchain `rsbuild-oxlint`: the plugin comes from
+`@tanstack/router-plugin/rspack` in `rsbuild.config.ts` `tools.rspack.plugins`
+(`toolchain-rsbuild-oxlint.md`); everything else in this file is unchanged.
+
 ```ts
 // vite.config.ts
 import { defineConfig } from "vite";

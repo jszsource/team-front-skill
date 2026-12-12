@@ -28,9 +28,15 @@ relative → type). Every `.tsx` stays ≤ 150 lines.
 
 ### 0. Before running anything — one message
 
-Same as `project.md` ("Before running anything"): package manager, optional
-Sentry / i18n, version check (add `react-router`, `antd`, `sass-embedded` to
-the checked packages). Show the plan once and wait for confirmation.
+Same as `project.md` ("Before running anything"): package manager, toolchain
+(`vite-eslint` default, or `rsbuild-oxlint`), optional Sentry / i18n, version
+check (add `react-router`, `antd`, `sass-embedded` to the checked packages).
+Show the plan once and wait for confirmation.
+
+Toolchain `rsbuild-oxlint` → steps 1–2 ("Create", `vite.config.ts`,
+tsconfig / `vite-env.d.ts`), the lint config, `vitest.config.mts` and the
+`VITE_*` names come from `rsbuild-oxlint.md`; everything else in this file is
+unchanged.
 
 ### 1. Create
 
@@ -94,6 +100,7 @@ interface ImportMetaEnv {
 ## Frontend profile
 
 - profile: antd-scss-react-router
+- toolchain: vite-eslint   # or rsbuild-oxlint
 ```
 
 ### 4. Tree

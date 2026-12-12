@@ -91,7 +91,7 @@ export default defineConfig({
     : {
         command: isNext
           ? "npm run build && npm run start"
-          : `npm run build && npm run preview -- --port ${PORT} --strictPort`,
+          : `npm run build && npm run preview -- --port ${PORT} --strictPort`, // Rsbuild: --strict-port
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 180_000,

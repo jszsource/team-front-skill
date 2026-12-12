@@ -9,8 +9,12 @@ Next.js projects use Feature-Sliced Design + Tailwind + shadcn/ui. React SPAs
 choose one of two fixed profiles: `shadcn-tailwind-tanstack-router` (default:
 FSD + TanStack Router + Tailwind v4 + shadcn/ui) or `antd-scss-react-router`
 (feature folders + React Router + Ant Design v5 + SCSS modules, no Tailwind).
-The choice is stored as one line in the project's `CLAUDE.md`
-(`## Frontend profile` → `- profile: <name>`, STANDARDS §1.1).
+Each SPA also picks a toolchain (STANDARDS §1.2): `vite-eslint` (default:
+Vite + ESLint + TypeScript 5) or `rsbuild-oxlint` (Rsbuild + Oxlint +
+TypeScript 7); new projects are asked both questions up front.
+The choice is stored in the project's `CLAUDE.md`
+(`## Frontend profile` → `- profile: <name>` and, for SPAs,
+`- toolchain: <name>`, STANDARDS §1.1–§1.2).
 Current version: see `VERSION` (changes in `CHANGELOG.md`).
 
 | Path | What it is |
@@ -50,6 +54,7 @@ Current version: see `VERSION` (changes in `CHANGELOG.md`).
 | `observability.md` | Sentry, error boundaries, logging, Web Vitals, performance budgets |
 | `i18n.md` | next-intl (Next) / react-i18next (React), `Intl`, RTL |
 | `tooling.md` | package-manager detection, ESLint, Prettier, husky, commitlint |
+| `toolchain-rsbuild-oxlint.md` | SPA toolchain `rsbuild-oxlint`: Rsbuild config, `.oxlintrc.json` (§11 rule mapping), TypeScript 7, Vitest, migration |
 | `ci.md` | GitHub Actions template for target projects |
 | `dependency-updates.md` | version check and upgrades |
 | `refactoring-smells.md` | code smells and refactorings |
@@ -154,19 +159,23 @@ reports problems back to Claude, which then fixes them:
 - `.tsx` over 150 lines (STANDARDS §3.1) or a `use*.ts(x)` hook over 80 lines
   (§9), counted like ESLint `max-lines` (blank lines and comments skipped);
   tests, stories and shadcn sources in `src/shared/ui/` are exempt;
-- if the project has ESLint installed: ESLint on that file with
-  `--max-warnings 0` (§11).
+- the project's linter on that file with `--max-warnings 0` (§11): Oxlint if
+  the project has `.oxlintrc.json` and Oxlint installed (toolchain
+  `rsbuild-oxlint`), else ESLint if installed.
 
 It runs only in projects whose nearest `package.json` depends on `react` or
 `next`, and needs Node 20+. The plugin registers it via `hooks/hooks.json`; the
 installers copy it to `.claude/hooks/` and add it to `.claude/settings.json`
 (other settings are kept). Turn it off with `TEAM_FRONT_HOOK=off`, or only the
-ESLint part with `TEAM_FRONT_HOOK_ESLINT=off`.
+lint part with `TEAM_FRONT_HOOK_LINT=off` (`TEAM_FRONT_HOOK_ESLINT=off` still
+works).
 
-> **Security note.** The ESLint step runs the project's own
-> `node_modules/eslint` and its `eslint.config.*` (JavaScript) — i.e. code from
-> the repository — after every edit Claude makes. In a repository you don't
-> trust, set `TEAM_FRONT_HOOK_ESLINT=off` (or `TEAM_FRONT_HOOK=off`) before
+> **Security note.** The lint step runs the project's own
+> `node_modules/eslint` with its `eslint.config.*` (JavaScript), or
+> `node_modules/oxlint` with the ESLint plugins its `.oxlintrc.json` loads as
+> `jsPlugins` — i.e. code from the repository — after every edit Claude makes.
+> In a repository you don't trust, set `TEAM_FRONT_HOOK_LINT=off` (or
+> `TEAM_FRONT_HOOK=off`) before
 > starting Claude there. A copy install puts the hook in the project's
 > committed `.claude/hooks/`, so anyone who can push can change what runs on
 > every teammate's machine: protect `.claude/` with CODEOWNERS and review
@@ -179,6 +188,7 @@ ESLint part with `TEAM_FRONT_HOOK_ESLINT=off`.
 - `/front-template react` — in an empty folder (no `package.json`): sets up a React project right in this folder; asks for the profile (`shadcn-tailwind-tanstack-router` by default, or `antd-scss-react-router`).
 - `/front-template react-shadcn` — `shadcn-tailwind-tanstack-router` profile (Vite + TanStack Router + FSD + Tailwind v4 + shadcn/ui).
 - `/front-template react-antd` — `antd-scss-react-router` profile (Vite + React Router + feature folders + Ant Design v5 + SCSS modules).
+- `/front-template react-shadcn rsbuild` · `react-antd rsbuild` — the same profile on the `rsbuild-oxlint` toolchain (Rsbuild + Oxlint + TypeScript 7). Without the argument the toolchain is asked together with the other setup questions.
 - `/front-template next` — same, with the latest Next.js (App Router).
 - `/front-template project my-app react` — new React project (Vite + TanStack Router) in a new `my-app/` folder.
 - `/front-template project my-app next` — new Next.js (App Router) project.

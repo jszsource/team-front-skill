@@ -8,10 +8,17 @@ tsconfig, husky, lint-staged and commitlint are identical for all of them;
 Prettier is identical except that `antd-scss-react-router` has no Tailwind
 plugin.
 
+This file is the `vite-eslint` toolchain (and Next.js). SPAs on the
+**`rsbuild-oxlint`** toolchain (STANDARDS §1.2) take the linter
+(`.oxlintrc.json`), TypeScript 7 tsconfig, `typecheck` / `lint` scripts and
+lint-staged entry from `toolchain-rsbuild-oxlint.md`; package manager,
+Prettier, husky, commitlint and Node sections below apply unchanged.
+
 ## Detection
 
 Check `package.json` devDependencies and files:
-`eslint.config.*`, `.prettierrc*`, `.husky/`, `lint-staged` config,
+`eslint.config.*` (or `.oxlintrc.json` + `rsbuild.config.*` → toolchain
+`rsbuild-oxlint`), `.prettierrc*`, `.husky/`, `lint-staged` config,
 `commitlint.config.*`, `vitest.config.*`. Anything missing → install and
 configure as below. Existing config → **merge** our rules, don't overwrite
 team-specific settings blindly; show the diff.

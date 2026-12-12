@@ -1,5 +1,5 @@
 ---
-description: Audit and set up a Next.js or React project to the team frontend standards — records the profile (next / shadcn-tailwind-tanstack-router / antd-scss-react-router / legacy) in CLAUDE.md, dependency version check, strict ESLint/TS, Prettier, husky/commitlint, Vitest + MSW, Playwright + axe, CI, UI kit, axios + serverFetch, query-client defaults, resettable stores, CSP, Sentry, optional i18n, FSD or feature skeleton.
+description: Audit and set up a Next.js or React project to the team frontend standards — records the profile (next / shadcn-tailwind-tanstack-router / antd-scss-react-router / legacy) and SPA toolchain (vite-eslint / rsbuild-oxlint) in CLAUDE.md, dependency version check, strict ESLint or Oxlint/TS, Prettier, husky/commitlint, Vitest + MSW, Playwright + axe, CI, UI kit, axios + serverFetch, query-client defaults, resettable stores, CSP, Sentry, optional i18n, FSD or feature skeleton.
 argument-hint: "[audit-only]"
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 ---
@@ -27,11 +27,19 @@ report (do not write `CLAUDE.md` either — report the profile you would record)
      it, keep the layout, offer — don't start — a migration plan to one of
      the two profiles); mixed signals → record the closest profile, follow
      what the code uses and report the deviation as ⚠️.
-   - **New React project** (nothing to detect) → ask **one** question:
-     `shadcn-tailwind-tanstack-router` (FSD + TanStack Router + Tailwind v4 +
-     shadcn/ui, default) or `antd-scss-react-router` (feature folders + React
-     Router + Ant Design v5 + SCSS modules, no Tailwind). Each profile is a
-     fixed bundle — never ask about the router or UI kit separately.
+   - **New React project** (nothing to detect) → ask **one** message with two
+     questions: profile — `shadcn-tailwind-tanstack-router` (FSD + TanStack
+     Router + Tailwind v4 + shadcn/ui, default) or `antd-scss-react-router`
+     (feature folders + React Router + Ant Design v5 + SCSS modules, no
+     Tailwind); and toolchain (STANDARDS §1.2) — `vite-eslint` (Vite + ESLint
+     + TypeScript 5, default) or `rsbuild-oxlint` (Rsbuild + Oxlint +
+     TypeScript 7). Each profile is a fixed bundle — never ask about the
+     router or UI kit separately.
+   - **Toolchain** of an existing React project (STANDARDS §1.2): `@rsbuild/core`
+     / `rsbuild.config.*` + `oxlint` / `.oxlintrc.json` → `rsbuild-oxlint`;
+     `vite` / `eslint.config.*` → `vite-eslint`; one of each → record what the
+     bundler says, report the mix as ⚠️, never switch unasked (switching =
+     the migration in `references/toolchain-rsbuild-oxlint.md`, on request).
    - An existing section that contradicts the code (e.g. says
      `antd-scss-react-router` but `src/` is FSD) → report ❌ and correct the
      section to match the code (outside `audit-only`); never move files to
@@ -45,12 +53,15 @@ report (do not write `CLAUDE.md` either — report the profile you would record)
      ## Frontend profile
 
      - profile: antd-scss-react-router
+     - toolchain: vite-eslint
      ```
 
-     One line; the value is `next`, `shadcn-tailwind-tanstack-router`,
-     `antd-scss-react-router` or `legacy`.
+     The profile value is `next`, `shadcn-tailwind-tanstack-router`,
+     `antd-scss-react-router` or `legacy`; React projects add the toolchain
+     line (`vite-eslint` or `rsbuild-oxlint`), Next.js has none.
 
-   Every later step uses this profile. Reference files to use per profile:
+   Every later step uses this profile and toolchain; `rsbuild-oxlint` also
+   reads `references/toolchain-rsbuild-oxlint.md`. Reference files to use per profile:
    Next → `references/fsd.md`, `references/nextjs.md`,
    `references/ui-tailwind-shadcn.md`; `shadcn-tailwind-tanstack-router` →
    `references/fsd.md`, `references/react-tanstack-router.md`,
@@ -79,9 +90,20 @@ report (do not write `CLAUDE.md` either — report the profile you would record)
      `@/features/*/*` deep imports and static `antd` `message` /
      `notification`; React SPAs
      `react-refresh`; all `@tanstack/eslint-plugin-query`; `lint` with
-     `--max-warnings 0`
+     `--max-warnings 0` — **toolchain `rsbuild-oxlint`:** instead `.oxlintrc.json`
+     for the profile (`references/toolchain-rsbuild-oxlint.md`) with
+     `typeAware` + `maxWarnings: 0`, the same rule list (native rules,
+     `jsPlugins` for boundaries / `import-js/order` / TanStack), no ESLint
+     config or packages
    - `tsconfig`: `strict`, `noUnusedLocals`, `noUnusedParameters`,
-     `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`
+     `noFallthroughCasesInSwitch`, `noUncheckedIndexedAccess`;
+     `rsbuild-oxlint`: TypeScript 7, one `tsconfig.json`, none of the options
+     removed in 7 (`baseUrl`, `moduleResolution: node`, …), `PUBLIC_*` typed
+     in `src/env.d.ts`
+   - Bundler: `vite-eslint` → `vite.config.ts`; `rsbuild-oxlint` →
+     `rsbuild.config.ts` (`pluginReact({ reactCompiler: true })`, profile
+     plugins, `@` alias, production CSP meta), `vite` only as Vitest's peer;
+     never both bundlers' configs
    - Prettier `.prettierrc.json` exactly as §11 (`semi: true`, double quotes,
      `trailingComma: "all"`, `printWidth: 100`, `arrowParens: "always"`,
      `endOfLine: "lf"`; `plugins: ["prettier-plugin-tailwindcss"]` only for
@@ -115,9 +137,9 @@ report (do not write `CLAUDE.md` either — report the profile you would record)
      instance used only by `refreshAccessToken`) (`references/http-axios.md`)
    - Env: `shared/config/env.ts` (+ Next `env.server.ts` with `server-only`;
      `antd-scss-react-router`: `shared/lib/env.ts`); no secrets in
-     `NEXT_PUBLIC_*`/`VITE_*`;
+     `NEXT_PUBLIC_*`/`VITE_*`/`PUBLIC_*` (Rsbuild);
      `.env.example`
-   - Security: CSP (Next nonce in `proxy.ts`; Vite host header), security
+   - Security: CSP (Next nonce in `proxy.ts`; SPA host header), security
      headers, `poweredByHeader: false`, `sanitizeHtml`/`safeHref` helpers
      where HTML/URLs are rendered (`references/security.md`)
    - Monitoring: Sentry init for every runtime, `error.tsx` /
@@ -138,7 +160,7 @@ report (do not write `CLAUDE.md` either — report the profile you would record)
      (`src/{app-layer|app,views,widgets,features,entities,shared}`);
      `antd-scss-react-router` →
      `src/{app,routes,features,shared/{components,hooks,lib,stores,types},test,styles}`
-     (§2.5); `@/*` path alias in both tsconfig and Vite
+     (§2.5); `@/*` path alias in both tsconfig and the bundler config
    - Next: `proxy.ts`, `loading.tsx`/`error.tsx`, env validation
    - `shadcn-tailwind-tanstack-router`: TanStack Router plugin + `routes/` +
      router context with QueryClient
@@ -162,7 +184,12 @@ report (do not write `CLAUDE.md` either — report the profile you would record)
    `react-router`, `antd@5` + `@ant-design/v5-patch-for-react-19` (React 19),
    `sass-embedded` (dev), `ConfigProvider` theme in `shared/lib/theme.ts` —
    no Tailwind, no Tailwind Prettier plugin, no shadcn, no `sonner`. Never
-   install a second router or UI kit. Write all new config/code in the §11 Prettier style
+   install a second router or UI kit. Toolchain `rsbuild-oxlint` → the
+   Rsbuild plugins, Oxlint + `oxlint-tsgolint` + the `jsPlugins` packages,
+   TypeScript 7 instead of the Vite plugins, ESLint packages and TS 5
+   (`references/toolchain-rsbuild-oxlint.md` → "Install"); never install
+   ESLint and Oxlint, or Vite and Rsbuild, side by side (Vite only as
+   Vitest's peer). Write all new config/code in the §11 Prettier style
    (double quotes, semicolons). Merge with existing configs rather than
    overwriting; show diffs for changed config files. Never move existing source
    files in this command and never convert between profiles — propose an FSD /

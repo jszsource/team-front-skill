@@ -33,6 +33,13 @@ is local — do **not** browse external URLs to look up these rules.
         else ask (default `shadcn-tailwind-tanstack-router`); `/front-setup` records the choice.
      The `CLAUDE.md` section only confirms: if it contradicts the code, follow
      the code and tell the user about the mismatch.
+   - React mode → also the **toolchain** (STANDARDS §1.2): `@rsbuild/core` /
+     `rsbuild.config.*` and `oxlint` / `.oxlintrc.json` → `rsbuild-oxlint`
+     (`references/toolchain-rsbuild-oxlint.md`: Rsbuild config, Oxlint rules,
+     TypeScript 7, `PUBLIC_*` env); `vite` / `eslint.config.*` →
+     `vite-eslint`; one of each → follow the code, report the mix; new
+     project → the `CLAUDE.md` `- toolchain:` line, else ask together with the
+     profile (default `vite-eslint`).
    - Neither → ask the user which one to scaffold.
 2. **Package manager** (`references/tooling.md` → "Package manager"):
    `packageManager` field, else the lockfile (`package-lock.json` → npm,
@@ -45,8 +52,9 @@ is local — do **not** browse external URLs to look up these rules.
    only after the lockfile changed). Never upgrade without confirmation; majors
    get a breaking-change summary and the official codemod.
 4. **Tooling check** (`references/tooling.md`): if husky, lint-staged,
-   commitlint, ESLint (with the required plugins), Prettier, Vitest or
-   Playwright are missing, tell the user and propose `/front-setup`.
+   commitlint, the linter (ESLint with the required plugins, or Oxlint with
+   `.oxlintrc.json` in `rsbuild-oxlint`), Prettier, Vitest or Playwright are
+   missing, tell the user and propose `/front-setup`.
 5. Note what is present: `@sentry/*` (`references/observability.md`),
    `next-intl` / `react-i18next` (`references/i18n.md` — i18n rules apply when
    the product has >1 locale), `.github/workflows/ci.yml` (`references/ci.md`).
@@ -152,5 +160,6 @@ green without running.
 | `references/observability.md` | Sentry, error boundaries, logging, Web Vitals, performance budgets, bundle analysis |
 | `references/i18n.md` | translations, locales, next-intl / react-i18next, `Intl` formatting, RTL |
 | `references/tooling.md` | package-manager detection, husky, ESLint, Prettier, commitlint, `.nvmrc` |
+| `references/toolchain-rsbuild-oxlint.md` | SPA toolchain `rsbuild-oxlint`: Rsbuild config, `.oxlintrc.json`, TypeScript 7, Vitest standalone, `PUBLIC_*` env, migration |
 | `references/ci.md` | GitHub Actions CI template for the project |
 | `references/dependency-updates.md` | version check / upgrades |

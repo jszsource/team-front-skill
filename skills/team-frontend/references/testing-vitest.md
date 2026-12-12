@@ -8,6 +8,11 @@ npm i -D vitest @vitejs/plugin-react vite-tsconfig-paths jsdom \
   @vitest/coverage-v8 msw
 ```
 
+Toolchain `rsbuild-oxlint`: no `@vitejs/plugin-react` / `vite-tsconfig-paths`
+— install `vite` itself (Vitest's peer) and use the standalone config in
+`toolchain-rsbuild-oxlint.md` ("Vitest"); everything below except the config
+file is unchanged.
+
 ## `vitest.config.mts`
 
 ```ts

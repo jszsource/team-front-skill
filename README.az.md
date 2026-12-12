@@ -9,8 +9,12 @@ Next.js layihələri Feature-Sliced Design + Tailwind + shadcn/ui istifadə edir
 React SPA iki sabit profildən birini seçir: `shadcn-tailwind-tanstack-router`
 (default: FSD + TanStack Router + Tailwind v4 + shadcn/ui) və ya
 `antd-scss-react-router` (feature qovluqları + React Router + Ant Design v5 +
-SCSS modules, Tailwind-siz). Seçim layihənin `CLAUDE.md` faylında bir sətir
-kimi saxlanılır (`## Frontend profile` → `- profile: <ad>`, STANDARDS §1.1).
+SCSS modules, Tailwind-siz). Hər SPA həm də toolchain seçir (STANDARDS §1.2):
+`vite-eslint` (default: Vite + ESLint + TypeScript 5) və ya `rsbuild-oxlint`
+(Rsbuild + Oxlint + TypeScript 7); yeni layihədə hər iki sual əvvəldən
+verilir. Seçim layihənin `CLAUDE.md` faylında saxlanılır
+(`## Frontend profile` → `- profile: <ad>`, SPA üçün əlavə olaraq
+`- toolchain: <ad>`, STANDARDS §1.1–§1.2).
 Cari versiya: `VERSION` faylına bax (dəyişikliklər `CHANGELOG.md`-dədir).
 
 | Yol | Nədir |
@@ -50,6 +54,7 @@ Cari versiya: `VERSION` faylına bax (dəyişikliklər `CHANGELOG.md`-dədir).
 | `observability.md` | Sentry, error boundary-lər, logging, Web Vitals, performance büdcələri |
 | `i18n.md` | next-intl (Next) / react-i18next (React), `Intl`, RTL |
 | `tooling.md` | package manager-in təyini, ESLint, Prettier, husky, commitlint |
+| `toolchain-rsbuild-oxlint.md` | SPA toolchain `rsbuild-oxlint`: Rsbuild konfiqi, `.oxlintrc.json` (§11 qayda xəritəsi), TypeScript 7, Vitest, miqrasiya |
 | `ci.md` | Hədəf layihələr üçün GitHub Actions şablonu |
 | `dependency-updates.md` | versiya yoxlaması və yeniləmələr |
 | `refactoring-smells.md` | code smell-lər və refactoring-lər |
@@ -153,18 +158,22 @@ problemləri Claude-a qaytarır, Claude da onları düzəldir:
 - 150 sətirdən uzun `.tsx` (STANDARDS §3.1) və ya 80 sətirdən uzun `use*.ts(x)`
   hook (§9); ESLint `max-lines` kimi sayılır (boş sətirlər və şərhlər
   sayılmır); testlər, stories və `src/shared/ui/`-dakı shadcn mənbələri istisnadır;
-- layihədə ESLint quraşdırılıbsa: həmin fayla `--max-warnings 0` ilə ESLint (§11).
+- həmin fayla layihənin öz linteri `--max-warnings 0` ilə (§11): layihədə
+  `.oxlintrc.json` və Oxlint varsa Oxlint (toolchain `rsbuild-oxlint`), yoxsa
+  ESLint quraşdırılıbsa ESLint.
 
 Yalnız ən yaxın `package.json`-u `react` və ya `next`-dən asılı olan
 layihələrdə işləyir, Node 20+ tələb edir. Plugin onu `hooks/hooks.json` ilə
 qeydiyyata alır; installer-lər onu `.claude/hooks/`-a kopyalayır və
 `.claude/settings.json`-a əlavə edir (digər ayarlar saxlanılır). Söndürmək:
-`TEAM_FRONT_HOOK=off`, yalnız ESLint hissəsini: `TEAM_FRONT_HOOK_ESLINT=off`.
+`TEAM_FRONT_HOOK=off`, yalnız lint hissəsini: `TEAM_FRONT_HOOK_LINT=off`
+(`TEAM_FRONT_HOOK_ESLINT=off` da işləyir).
 
-> **Təhlükəsizlik qeydi.** ESLint addımı layihənin öz `node_modules/eslint`-ini
-> və `eslint.config.*` (JavaScript) faylını, yəni repozitoriyanın kodunu,
-> Claude-un hər edit-indən sonra işə salır. Etibar etmədiyin repozitoriyada
-> Claude-u başlatmazdan əvvəl `TEAM_FRONT_HOOK_ESLINT=off` (və ya
+> **Təhlükəsizlik qeydi.** Lint addımı layihənin öz `node_modules/eslint`-ini
+> və `eslint.config.*` (JavaScript) faylını, və ya `node_modules/oxlint`-i və
+> `.oxlintrc.json`-un `jsPlugins` kimi yüklədiyi ESLint pluginlərini, yəni
+> repozitoriyanın kodunu, Claude-un hər edit-indən sonra işə salır. Etibar
+> etmədiyin repozitoriyada Claude-u başlatmazdan əvvəl `TEAM_FRONT_HOOK_LINT=off` (və ya
 > `TEAM_FRONT_HOOK=off`) təyin et. Copy install hook-u layihənin commit olunan
 > `.claude/hooks/` qovluğuna qoyur, yəni push icazəsi olan hər kəs komandanın
 > hər üzvünün maşınında nəyin işləyəcəyini dəyişə bilər: `.claude/`-ı
@@ -177,6 +186,7 @@ qeydiyyata alır; installer-lər onu `.claude/hooks/`-a kopyalayır və
 - `/front-template react` — boş qovluqda (`package.json` yoxdur): elə bu qovluqda React layihəsi qurur; profili soruşur (default `shadcn-tailwind-tanstack-router`, və ya `antd-scss-react-router`).
 - `/front-template react-shadcn` — `shadcn-tailwind-tanstack-router` profili (Vite + TanStack Router + FSD + Tailwind v4 + shadcn/ui).
 - `/front-template react-antd` — `antd-scss-react-router` profili (Vite + React Router + feature qovluqları + Ant Design v5 + SCSS modules).
+- `/front-template react-shadcn rsbuild` · `react-antd rsbuild` — eyni profil `rsbuild-oxlint` toolchain-i ilə (Rsbuild + Oxlint + TypeScript 7). Arqument verilməsə, toolchain digər qurulum sualları ilə birlikdə soruşulur.
 - `/front-template next` — eyni, ən son Next.js (App Router) ilə.
 - `/front-template project my-app react` — yeni `my-app/` qovluğunda yeni React layihəsi (Vite + TanStack Router).
 - `/front-template project my-app next` — yeni Next.js (App Router) layihəsi.

@@ -5,12 +5,15 @@
 // - `.tsx` file > COMPONENT_MAX_LINES (STANDARDS §3.1) or a `use*.ts(x)` hook
 //   file > HOOK_MAX_LINES (STANDARDS §9) → feedback to Claude (exit 2).
 //   Lines are counted like ESLint `max-lines` with skipBlankLines/skipComments.
-// - If the project has ESLint installed, the edited file is linted too and
-//   errors/warnings are fed back (`--max-warnings 0`, STANDARDS §11).
+// - The edited file is linted with the project's own linter and errors/warnings
+//   are fed back (`--max-warnings 0`, STANDARDS §11): Oxlint when the project
+//   has `.oxlintrc.json` and Oxlint installed (toolchain `rsbuild-oxlint`,
+//   STANDARDS §1.2), else ESLint when installed.
 // Exit 0 = nothing to report. Never blocks on its own failures.
 //
 // Only runs in projects whose nearest package.json depends on `react` or `next`.
-// Disable: TEAM_FRONT_HOOK=off · skip only ESLint: TEAM_FRONT_HOOK_ESLINT=off.
+// Disable: TEAM_FRONT_HOOK=off · skip only linting: TEAM_FRONT_HOOK_LINT=off
+// (TEAM_FRONT_HOOK_ESLINT=off is kept as an alias).
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -19,7 +22,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 // Keep in sync with the STANDARDS.md smells row (validator-enforced).
 const COMPONENT_MAX_LINES = 150;
 const HOOK_MAX_LINES = 80;
-const ESLINT_TIMEOUT_MS = 45_000;
+const LINT_TIMEOUT_MS = 45_000;
 const MAX_OUTPUT_LINES = 40;
 
 const LINTABLE = /\.(tsx?|jsx?|mjs|cjs)$/;
@@ -112,21 +115,55 @@ function sizeFindings(file, root) {
   return findings;
 }
 
+function lintReport(linter, file, root, lines) {
+  const shown = lines.slice(0, MAX_OUTPUT_LINES).join('\n');
+  const more = lines.length > MAX_OUTPUT_LINES ? `\n… ${lines.length - MAX_OUTPUT_LINES} more lines` : '';
+  return [`${linter} (STANDARDS §11, --max-warnings 0) on ${relative(root, file).replaceAll('\\', '/')}:\n${shown}${more}`];
+}
+
 function eslintFindings(file, root) {
-  if (process.env.TEAM_FRONT_HOOK_ESLINT === 'off') return [];
   const bin = join(root, 'node_modules', 'eslint', 'bin', 'eslint.js');
   if (!existsSync(bin)) return [];
   const res = spawnSync(
     process.execPath,
     [bin, '--max-warnings', '0', '--no-warn-ignored', '--format', 'stylish', file],
-    { cwd: root, encoding: 'utf8', timeout: ESLINT_TIMEOUT_MS },
+    { cwd: root, encoding: 'utf8', timeout: LINT_TIMEOUT_MS },
   );
   // 0 = clean; 2 = config/crash or timeout → not the author's problem here.
   if (res.status !== 1) return [];
-  const out = `${res.stdout}`.trim().split('\n');
-  const shown = out.slice(0, MAX_OUTPUT_LINES).join('\n');
-  const more = out.length > MAX_OUTPUT_LINES ? `\n… ${out.length - MAX_OUTPUT_LINES} more lines` : '';
-  return [`ESLint (STANDARDS §11, --max-warnings 0) on ${relative(root, file).replaceAll('\\', '/')}:\n${shown}${more}`];
+  return lintReport('ESLint', file, root, `${res.stdout}`.trim().split('\n'));
+}
+
+// Oxlint exits 1 both for findings and for a broken config, so the JSON report
+// decides: no parsable diagnostics → tool problem → ignored.
+function oxlintFindings(file, root, bin) {
+  const res = spawnSync(process.execPath, [bin, '--max-warnings', '0', '--format', 'json', file], {
+    cwd: root,
+    encoding: 'utf8',
+    timeout: LINT_TIMEOUT_MS,
+  });
+  if (res.status !== 1) return [];
+  let diagnostics;
+  try {
+    diagnostics = JSON.parse(res.stdout).diagnostics;
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(diagnostics) || !diagnostics.length) return [];
+  const lines = diagnostics.map((d) => {
+    const at = d.labels?.[0]?.span;
+    const pos = at ? `${at.line}:${at.column}` : '-';
+    return `  ${pos}  ${d.severity}  ${d.message}  ${d.code ?? ''}`.trimEnd();
+  });
+  return lintReport('Oxlint', file, root, lines);
+}
+
+function lintFindings(file, root) {
+  const env = process.env;
+  if (env.TEAM_FRONT_HOOK_LINT === 'off' || env.TEAM_FRONT_HOOK_ESLINT === 'off') return [];
+  const oxlint = join(root, 'node_modules', 'oxlint', 'bin', 'oxlint');
+  if (existsSync(join(root, '.oxlintrc.json')) && existsSync(oxlint)) return oxlintFindings(file, root, oxlint);
+  return eslintFindings(file, root);
 }
 
 function main() {
@@ -141,7 +178,7 @@ function main() {
   const root = findFrontendRoot(file);
   if (!root) return 0;
 
-  const findings = [...sizeFindings(file, root), ...eslintFindings(file, root)];
+  const findings = [...sizeFindings(file, root), ...lintFindings(file, root)];
   if (!findings.length) return 0;
   process.stderr.write(
     `team-front-skill check failed — fix before continuing:\n- ${findings.join('\n- ')}\n`,

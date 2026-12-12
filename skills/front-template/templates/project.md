@@ -16,8 +16,16 @@ Entry points:
   v5 + SCSS modules).
 
 Every scaffold records the profile in the project's `CLAUDE.md` under
-`## Frontend profile` — one line (STANDARDS §1.1):
-§ A → `- profile: shadcn-tailwind-tanstack-router`; § B → `- profile: next`.
+`## Frontend profile` (STANDARDS §1.1):
+§ A → `- profile: shadcn-tailwind-tanstack-router` + `- toolchain: …`; § B →
+`- profile: next` (one line — Next has no toolchain choice).
+
+**SPA toolchain** (STANDARDS §1.2) — every React scaffold (§ A and
+`antd-scss-react-router.md`) runs with one of:
+
+- `vite-eslint` (default) — this file / `antd-scss-react-router.md` as written;
+- `rsbuild-oxlint` — the same template with the steps listed in
+  **`rsbuild-oxlint.md`** replaced (Rsbuild, Oxlint, TypeScript 7).
 
 React projects are **always built with Vite** — never CRA, never Next for a
 React-mode request. Next projects always use `create-next-app@latest` (latest
@@ -38,10 +46,14 @@ without semicolons — run `format` after generating (the "Finish" step does).
    Create commands: `npm create vite@latest` · `pnpm create vite` ·
    `yarn create vite` · `bun create vite`; `create-next-app` gets
    `--use-npm|--use-pnpm|--use-yarn|--use-bun`.
-2. **Optional parts** — ask together, defaults in brackets:
+2. **Toolchain** (React only, STANDARDS §1.2) — unless the request or the
+   `CLAUDE.md` `- toolchain:` line already says it: "Vite + ESLint +
+   TypeScript 5 (`vite-eslint`, default) or Rsbuild + Oxlint + TypeScript 7
+   (`rsbuild-oxlint`)?" Asked in the **same message** as the questions below.
+3. **Optional parts** — ask together, defaults in brackets:
    - Sentry error monitoring? [no] → § Optional — Monitoring.
    - Locales? [single locale `en`] → more than one → § Optional — i18n.
-3. Show the plan (commands + file tree) once and wait for confirmation.
+4. Show the plan (commands + file tree) once and wait for confirmation.
 
 ## In-place mode (current folder)
 
@@ -70,7 +82,9 @@ maybe `.git/`, `README.md`, `.vscode/`. Never let a CLI clear the folder.
 **Version check** (a setup action — once per session, reuse the result):
 `npm view <pkg> version` (`pnpm view` / `yarn npm info` / `bun pm view`) for
 `next`, `react`, `vite`, `@tanstack/react-router`, `@tanstack/react-query`,
-`zustand`, `axios`, `tailwindcss`, `vitest`, `@playwright/test`; use the latest
+`zustand`, `axios`, `tailwindcss`, `vitest`, `@playwright/test` (toolchain
+`rsbuild-oxlint`: plus `@rsbuild/core`, `oxlint`, `oxlint-tsgolint`,
+`typescript`); use the latest
 stable versions (`../team-frontend/references/dependency-updates.md`). Offline
 → say so and install `@latest`. If a CLI's flags differ from below, check
 `<cli> --help` and adapt — the resulting structure must still match this file.
@@ -78,6 +92,10 @@ stable versions (`../team-frontend/references/dependency-updates.md`). Offline
 ---
 
 ## A. React — Vite + TanStack Router
+
+Toolchain `rsbuild-oxlint` → "Create", `vite.config.ts`, tsconfig, the lint
+config, `vitest.config.mts` and the `VITE_*` names come from
+`rsbuild-oxlint.md`; everything else below is unchanged.
 
 ### 1. Create
 

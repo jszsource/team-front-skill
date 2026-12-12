@@ -16,7 +16,8 @@ src/app/vitals.ts               # Vite: web-vitals reporter
 DSN and sample rates are read through `shared/config/env` (validated with zod)
 like any other env value and exposed mode-neutrally as `env.SENTRY_DSN` /
 `env.APP_ENV` (mapped in `env.ts` from `NEXT_PUBLIC_SENTRY_DSN` /
-`NEXT_PUBLIC_APP_ENV` or `VITE_SENTRY_DSN` / `VITE_APP_ENV`, same pattern as
+`NEXT_PUBLIC_APP_ENV`, `VITE_SENTRY_DSN` / `VITE_APP_ENV` or Rsbuild
+`PUBLIC_SENTRY_DSN` / `PUBLIC_APP_ENV`, same pattern as
 `env.API_URL`). `SENTRY_AUTH_TOKEN` (CI only, never in the browser bundle).
 
 ## Sentry — Next.js (`@sentry/nextjs`)
@@ -209,6 +210,11 @@ Route errors: `errorComponent` on every route that loads data (and a
 `defaultErrorComponent` on the router) — render `ErrorState` with `reset`;
 reporting already happens through the root hooks above.
 
+Toolchain `rsbuild-oxlint`: `@sentry/webpack-plugin` in `rsbuild.config.ts`
+with hidden source maps, env names `PUBLIC_SENTRY_DSN` / `PUBLIC_APP_ENV`
+(`toolchain-rsbuild-oxlint.md` → "Sentry and bundle analysis"); the app code
+above is unchanged.
+
 ```ts
 // vite.config.ts — source maps uploaded in CI only, then deleted
 import { sentryVitePlugin } from "@sentry/vite-plugin";
@@ -352,7 +358,7 @@ On Turbopack, use the built-in analyzer if your Next version ships one
 Vite:
 
 ```ts
-// vite.config.ts
+// vite.config.ts (Rsbuild: Rsdoctor, toolchain-rsbuild-oxlint.md)
 import { visualizer } from "rollup-plugin-visualizer";
 // plugins: [..., process.env.ANALYZE && visualizer({ filename: 'stats.html', gzipSize: true, brotliSize: true })]
 ```

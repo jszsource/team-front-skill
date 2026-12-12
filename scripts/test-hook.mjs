@@ -31,7 +31,7 @@ function runHook(file, env = {}) {
   return spawnSync(process.execPath, [HOOK], {
     input: JSON.stringify({ tool_name: 'Write', cwd: tmp, tool_input: { file_path: file } }),
     encoding: 'utf8',
-    env: { ...process.env, TEAM_FRONT_HOOK_ESLINT: 'off', ...env },
+    env: { ...process.env, TEAM_FRONT_HOOK_LINT: 'off', ...env },
   });
 }
 
@@ -60,6 +60,44 @@ try {
     if (stderr) expect(stderr.test(res.stderr), `${name}: stderr does not match ${stderr}: ${res.stderr}`);
   }
   expect(runHook(join(tmp, 'app/src/Big.tsx'), { TEAM_FRONT_HOOK: 'off' }).status === 0, 'TEAM_FRONT_HOOK=off does not disable');
+
+  // Linter selection with fake linters: a file containing BAD gets one finding,
+  // CRASH simulates a broken config (Oxlint also exits 1, without JSON).
+  const fakeEslint = `const src = require('fs').readFileSync(process.argv.at(-1), 'utf8');
+if (src.includes('BAD')) { console.log('  1:1  error  fake-eslint-finding'); process.exit(1); }`;
+  const fakeOxlint = `import { readFileSync } from 'node:fs';
+const src = readFileSync(process.argv.at(-1), 'utf8');
+if (src.includes('CRASH')) { console.log('Failed to parse oxlint configuration file.'); process.exit(1); }
+const diagnostics = src.includes('BAD')
+  ? [{ message: 'fake-oxlint-finding', code: 'eslint(eqeqeq)', severity: 'error', labels: [{ span: { line: 1, column: 1 } }] }]
+  : [];
+console.log(JSON.stringify({ diagnostics }));
+process.exit(diagnostics.length ? 1 : 0);`;
+  for (const dir of ['es', 'both', 'ox']) {
+    write(`${dir}/package.json`, JSON.stringify({ dependencies: { react: '19.0.0' } }));
+    if (dir !== 'ox') write(`${dir}/node_modules/eslint/bin/eslint.js`, fakeEslint);
+    if (dir !== 'es') {
+      write(`${dir}/node_modules/oxlint/package.json`, JSON.stringify({ type: 'module' }));
+      write(`${dir}/node_modules/oxlint/bin/oxlint`, fakeOxlint);
+    }
+  }
+  write('ox/.oxlintrc.json', '{}');
+  const lint = { TEAM_FRONT_HOOK_ESLINT: '', TEAM_FRONT_HOOK_LINT: '' };
+  const lintCases = [
+    ['ESLint finding is reported', 'es/src/a.ts', 'BAD', lint, 2, /ESLint .*fake-eslint-finding/s],
+    ['ESLint clean file passes', 'es/src/b.ts', 'ok', lint, 0],
+    ['Oxlint without .oxlintrc.json falls back to ESLint', 'both/src/a.ts', 'BAD', lint, 2, /ESLint .*fake-eslint-finding/s],
+    ['Oxlint finding is reported with position', 'ox/src/a.ts', 'BAD', lint, 2, /Oxlint .*1:1 {2}error {2}fake-oxlint-finding/s],
+    ['Oxlint clean file passes', 'ox/src/b.ts', 'ok', lint, 0],
+    ['Oxlint config crash is ignored', 'ox/src/c.ts', 'CRASH', lint, 0],
+    ['TEAM_FRONT_HOOK_LINT=off skips Oxlint', 'ox/src/d.ts', 'BAD', { ...lint, TEAM_FRONT_HOOK_LINT: 'off' }, 0],
+    ['TEAM_FRONT_HOOK_ESLINT=off still skips linting', 'ox/src/e.ts', 'BAD', { ...lint, TEAM_FRONT_HOOK_ESLINT: 'off' }, 0],
+  ];
+  for (const [name, rel, content, env, status, stderr] of lintCases) {
+    const res = runHook(write(rel, content), env);
+    expect(res.status === status, `${name}: exit ${res.status}, expected ${status}\n${res.stderr}`);
+    if (stderr) expect(stderr.test(res.stderr), `${name}: stderr does not match ${stderr}: ${res.stderr}`);
+  }
   const garbage = spawnSync(process.execPath, [HOOK], { input: 'not json', encoding: 'utf8' });
   expect(garbage.status === 0, `invalid stdin must not fail: exit ${garbage.status}`);
 

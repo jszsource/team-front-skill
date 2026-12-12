@@ -40,6 +40,14 @@ feature path map) + `references/react-router-dom.md` +
 a project between FSD and feature folders, between routers or between UI kits
 unless the caller explicitly asks (then present a migration plan first).
 
+**Toolchain (STANDARDS §1.2, React only)** — `@rsbuild/core` /
+`.oxlintrc.json` → `rsbuild-oxlint`: read
+`references/toolchain-rsbuild-oxlint.md`; `lint` is Oxlint, TypeScript is 7,
+public env vars are `PUBLIC_*`; existing `eslint-disable` comments keep
+working (Oxlint honours them), new ones are written as `oxlint-disable` with a
+reason. Never switch the bundler or
+linter as part of a refactor (migration = separate request).
+
 Detect the package manager (STANDARDS §11) and use its commands everywhere
 below (`npm run test` → `pnpm test`, `npx` → `pnpm exec`, …). Write new code
 in the §11 Prettier style (double quotes, semicolons, trailing commas); don't

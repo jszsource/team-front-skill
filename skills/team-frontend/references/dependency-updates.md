@@ -18,7 +18,15 @@ Core packages:
 ```
 next react react-dom @tanstack/react-query @tanstack/react-router zustand axios
 tailwindcss vitest typescript eslint
+# toolchain rsbuild-oxlint (STANDARDS §1.2): instead of vite / eslint
+@rsbuild/core @rsbuild/plugin-react oxlint oxlint-tsgolint
 ```
+
+TypeScript majors depend on the toolchain: `vite-eslint` and Next stay on the
+newest **5.x** that `typescript-eslint` supports (its `typescript` peer range
+decides — never offer TypeScript 7 there); `rsbuild-oxlint` uses **7**.
+Oxlint `jsPlugins` are alpha: treat every Oxlint minor like a major (read the
+release notes, re-run `lint`).
 
 Preferred — one call for everything (installed vs latest):
 
@@ -65,6 +73,9 @@ If everything is current, say so in one line and continue.
    react-dom, types, runs codemods). Other majors: official migration guide
    codemods where they exist (e.g. `@tanstack/query` codemods).
 3. Keep `react` and `react-dom` on the same version; keep `@types/react` matching.
+   Moving an SPA from Vite + ESLint to Rsbuild + Oxlint + TypeScript 7 is not an
+   upgrade but a toolchain migration (`toolchain-rsbuild-oxlint.md` →
+   "Migrating"), only on request.
 4. Run `lint`, `typecheck`, `test`, `build` with the detected manager
    (`npm run lint && …` / `pnpm lint && …`).
 5. Fix failures; report what changed and what still fails — honestly.

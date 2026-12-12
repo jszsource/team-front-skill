@@ -16,6 +16,11 @@ can't be run locally.
 - Build-time env vars: env validation (`shared/config/env.ts`) runs during
   `build`, so CI needs values. Use non-secret placeholders in `env:` for
   public URLs; real secrets via `${{ secrets.X }}` — never commit them.
+  Placeholder names follow the toolchain: `VITE_API_URL` (Vite),
+  `PUBLIC_API_URL` (Rsbuild), `NEXT_PUBLIC_API_URL` (Next).
+- Toolchain `rsbuild-oxlint` (STANDARDS §1.2) uses the same scripts and the
+  same workflow: `lint` runs Oxlint (`--max-warnings 0` is accepted as with
+  ESLint), `typecheck` runs TypeScript 7's `tsc`; Node from `.nvmrc` (24).
 
 ## `ci.yml` (npm)
 

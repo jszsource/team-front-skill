@@ -1,6 +1,6 @@
 {
   "name": "team-front-skill",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "license": "MIT",
   "description": "Claude Code package (Markdown + one hook script); this file exists only to run the repo validator, hook tests and eval scorer.",

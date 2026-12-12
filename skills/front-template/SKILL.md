@@ -1,7 +1,7 @@
 ---
 name: front-template
 description: Generates code in the team frontend format — a new Next.js or React project (profile shadcn-tailwind-tanstack-router = FSD + TanStack Router + Tailwind + shadcn, or antd-scss-react-router = feature folders + React Router + Ant Design + SCSS; CSP, Playwright + axe, CI), an FSD slice (entity / feature / widget / view), a feature module with Vitest tests, or a component. Use when the user runs /front-template or asks to scaffold a project, page, entity, feature, widget or component.
-argument-hint: "react | react-shadcn | react-antd | next | project <name> [next|react|react-shadcn|react-antd] | entity|feature|widget|view <name> | component <path> <Name>"
+argument-hint: "react | react-shadcn | react-antd | next | project <name> [next|react|react-shadcn|react-antd] [rsbuild] | entity|feature|widget|view <name> | component <path> <Name>"
 ---
 
 # Front Template
@@ -22,6 +22,7 @@ Generates files in **exactly** the team format. The standard is
 | `react-antd [name]` | `react-antd` | `templates/antd-scss-react-router.md` § Project — Vite + React Router + feature folders + Ant Design v5 + SCSS modules, **in the current folder** |
 | `next [name]` | `next` | `templates/project.md` § B — latest Next.js **in the current folder** |
 | `project <name> [next\|react\|react-shadcn\|react-antd]` | `project shop-admin react-antd` | same templates, in a **new sub-folder** `<name>/` |
+| any React mode + `rsbuild` | `react-shadcn rsbuild` · `project shop-admin react-antd rsbuild` | the same template + `templates/rsbuild-oxlint.md` (toolchain `rsbuild-oxlint`: Rsbuild + Oxlint + TypeScript 7) |
 | `entity <name>` | `entity product` | `templates/slices.md` § Entity (FSD only) |
 | `feature <name>` | `feature add-to-cart` / `feature inspections` | FSD → `templates/slices.md` § Feature; `antd-scss-react-router` → `templates/antd-scss-react-router.md` § Feature module |
 | `widget <name>` | `widget product-list` | `templates/slices.md` § Widget (FSD only) |
@@ -44,18 +45,30 @@ Rules for the first argument:
   shadcn/ui, default) or `antd-scss-react-router` (feature folders + React
   Router + Ant Design v5 + SCSS modules)?". Each profile is a fixed bundle —
   never ask about the UI kit or the router separately.
+- **Toolchain** (every React project mode, STANDARDS §1.2): a further argument
+  `rsbuild`, `oxlint` or `rsbuild-oxlint` → `rsbuild-oxlint`; `vite-eslint` →
+  `vite-eslint` (these tokens are never the package name). Otherwise the
+  `CLAUDE.md` `- toolchain:` line, otherwise ask — **in the same message** as
+  the profile question (and the "Before running anything" questions of
+  `templates/project.md`): "Toolchain: Vite + ESLint + TypeScript 5
+  (`vite-eslint`, default) or Rsbuild + Oxlint + TypeScript 7
+  (`rsbuild-oxlint`)?". `rsbuild-oxlint` → run the profile's template with the
+  steps of `templates/rsbuild-oxlint.md` replaced. Never ask it for Next.js.
 - No arguments and the current folder has **no `package.json`** → it is a new
-  project: ask one question — "Next.js, React
-  `shadcn-tailwind-tanstack-router` or React `antd-scss-react-router`?" —
-  then run in-place project mode.
+  project: ask one message — "Next.js, React
+  `shadcn-tailwind-tanstack-router` or React `antd-scss-react-router`? For
+  React: toolchain `vite-eslint` (default) or `rsbuild-oxlint`?" — then run
+  in-place project mode.
 - No arguments and `package.json` exists → ask which slice/feature/component to create.
 - Every project scaffold writes the choice to the project's `CLAUDE.md`
-  (create the file or append the section) — exactly one line:
+  (create the file or append the section) — the profile line, plus the
+  toolchain line for React:
 
   ```md
   ## Frontend profile
 
   - profile: antd-scss-react-router   # next | shadcn-tailwind-tanstack-router | antd-scss-react-router | legacy
+  - toolchain: rsbuild-oxlint         # React only: vite-eslint | rsbuild-oxlint
   ```
 
 If the mode or name is missing otherwise, ask **one** short question listing these modes.
@@ -89,7 +102,9 @@ Names are given in kebab-case; derive the placeholders:
    or neither dependency → this is not a project yet: offer the project modes.
    Also note: the package manager
    (`packageManager` field, else lockfile —
-   `../team-frontend/references/tooling.md`), i18n (`next-intl` /
+   `../team-frontend/references/tooling.md`), the SPA toolchain (STANDARDS
+   §1.2: `@rsbuild/core` / `.oxlintrc.json` → `rsbuild-oxlint` — env names are
+   `PUBLIC_*`, lint is Oxlint; else `vite-eslint`), i18n (`next-intl` /
    `react-i18next` present → no literal user-facing strings), Playwright
    (`@playwright/test` → `e2e/` exists).
 2. Check the structure exists — FSD: `src/` layers and the `@/*` alias;
@@ -160,7 +175,7 @@ from the standard apply to every generated file:
   calls `requireSession()`, checks permission and zod-`safeParse`s its input;
   no `dangerouslySetInnerHTML` without `sanitizeHtml`; user URLs through
   `safeHref`, redirect targets through `safeRedirect`; secrets only in
-  `env.server.ts`, never in `NEXT_PUBLIC_*` / `VITE_*`;
+  `env.server.ts`, never in `NEXT_PUBLIC_*` / `VITE_*` / `PUBLIC_*` (Rsbuild);
 - UI from the project's one kit — FSD: shadcn/ui from `@/shared/ui` +
   Tailwind tokens (logical `ms/me/ps/pe`); `antd-scss-react-router`: `antd`
   components + `ConfigProvider` theme tokens (`shared/lib/theme.ts`) +

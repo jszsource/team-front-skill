@@ -408,9 +408,11 @@ if (order.ownerId !== session.userId && !session.permissions.includes("order:man
 - Secrets live only in server env: `shared/config/env.server.ts` with
   `import 'server-only'` (Next). A React (Vite) SPA has **no** secrets — every
   value the build reads is public.
-- `NEXT_PUBLIC_*` and `VITE_*` are inlined into the JS bundle at build time.
-  Only public values (API base URL, Sentry DSN, feature flags) get the prefix.
-  Never change Vite's `envPrefix` to `''`.
+- `NEXT_PUBLIC_*`, `VITE_*` and Rsbuild `PUBLIC_*` are inlined into the JS
+  bundle at build time. Only public values (API base URL, Sentry DSN, feature
+  flags) get the prefix. Never change Vite's `envPrefix` or Rsbuild's
+  `loadEnv` `prefixes` to `''`, and never pass all of `process.env` to
+  Rsbuild `source.define`.
 - Never pass secrets or full server config as props to client components.
 - `.env*.local` is git-ignored; commit `.env.example` with placeholder values.
 - Any secret that reached a bundle, log or repo is rotated, not just removed.
@@ -663,7 +665,7 @@ export const getUserCard = (id: string) =>
 - [ ] Object-level authorisation: the user may access *this* record (owner/tenant), not just the action type; path ids validated or encoded
 - [ ] BFF proxy: path-prefix allow-list, segment + same-origin check, method/header allow-lists, `Origin` check, body limit, `redirect: "manual"`
 - [ ] Server code uses `serverFetch`, never axios; server modules have `import 'server-only'`
-- [ ] No secrets in `NEXT_PUBLIC_*` / `VITE_*`; `process.env` read only in `shared/config/env*.ts`
+- [ ] No secrets in `NEXT_PUBLIC_*` / `VITE_*` / `PUBLIC_*`; `process.env` read only in `shared/config/env*.ts`
 - [ ] CI runs the package manager's audit and a frozen install
 - [ ] CI runs secret scanning (gitleaks) and SAST (CodeQL); Actions pinned to commit SHAs
 - [ ] New third-party script: approved, CSP-listed, nonce/SRI, consent-gated

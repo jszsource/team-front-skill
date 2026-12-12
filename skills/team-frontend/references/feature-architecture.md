@@ -193,7 +193,7 @@ Every reference written with FSD paths applies to this profile through this tabl
 | `shared/api/api-error.ts` | `shared/lib/api-error.ts` |
 | `shared/api/query-client.ts` | `shared/lib/query-client.ts` |
 | `shared/api/index.ts` | none — import the `shared/lib/*` file directly |
-| `shared/config/env.ts` | `shared/lib/env.ts` (`VITE_*` only) |
+| `shared/config/env.ts` | `shared/lib/env.ts` (`VITE_*` only; Rsbuild `PUBLIC_*`) |
 | `shared/config/i18n/` | `shared/lib/i18n/` |
 | `shared/config/monitoring/{sentry,scrub}.ts` | `shared/lib/monitoring/` |
 | `shared/lib/logger.ts`, `sanitize.ts`, `safe-url.ts`, `vitals.ts`, `format/` | same path |

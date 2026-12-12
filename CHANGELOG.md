@@ -6,6 +6,45 @@ The version here must match `VERSION`, `.claude-plugin/*.json`, `package.json`
 and the status line of `skills/team-frontend/STANDARDS.md` (checked by
 `node scripts/validate.mjs`).
 
+## [2.3.0] - 2026-12-12
+
+Optional SPA toolchain `rsbuild-oxlint`: Rsbuild + Oxlint + TypeScript 7.
+
+### Added
+
+- STANDARDS §1.2 "SPA toolchain": every React SPA picks `vite-eslint`
+  (default, unchanged) or `rsbuild-oxlint`, independent of the profile;
+  detection table; recorded as a `- toolchain:` line in the project's
+  `CLAUDE.md`. Next.js is unaffected.
+- `references/toolchain-rsbuild-oxlint.md`: `rsbuild.config.ts` for both
+  profiles (React Compiler via SWC, Tailwind / Sass plugins, TanStack Router
+  Rspack plugin, production CSP meta), TypeScript 7 `tsconfig.json` and the
+  options removed in 7, `.oxlintrc.json` for both profiles with a §11 rule →
+  Oxlint mapping (native rules, `jsPlugins` for boundaries, `import/order` and
+  TanStack), standalone Vitest config, scripts / lint-staged, Sentry
+  (`@sentry/webpack-plugin`) and Rsdoctor, migration steps. Configs were
+  verified against Rsbuild 2.3, Oxlint 1.97, TypeScript 7.0 and Vitest 5.1.
+- `front-template/templates/rsbuild-oxlint.md`: overlay that replaces the
+  create / bundler / tsconfig / lint / Vitest steps of either SPA template.
+- `/front-template` and `/front-setup` ask the toolchain in the same message
+  as the profile for a new SPA; `/front-template … rsbuild` selects it
+  directly.
+- `front-check` hook: lints with Oxlint (JSON report, `--max-warnings 0`)
+  when the project has `.oxlintrc.json` and Oxlint installed, else ESLint;
+  `TEAM_FRONT_HOOK_LINT=off` (old `TEAM_FRONT_HOOK_ESLINT=off` still works);
+  8 new hook tests.
+
+### Changed
+
+- STANDARDS §1 (stack table, "never two bundlers or linters"), §5 env
+  (`PUBLIC_*`), §11 (Oxlint requirements, TypeScript per toolchain,
+  lint-staged), §12 (core packages), §13 CSP wording, §14 (Rsdoctor).
+- `tooling.md`, `testing-vitest.md`, `observability.md`, `http-axios.md`,
+  `security.md`, `feature-architecture.md`, `dependency-updates.md`
+  (TypeScript 7 only in `rsbuild-oxlint` — `typescript-eslint` supports
+  `<6.1`), `ci.md`, `e2e-playwright.md`, router and AntD references, both
+  agents and `/front-setup` handle the toolchain.
+
 ## [2.2.0] - 2026-11-28
 
 Security hardening from a pentest-oriented gap review.

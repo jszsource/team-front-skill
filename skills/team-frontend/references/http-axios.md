@@ -39,6 +39,7 @@ const EnvSchema = z.object({ API_URL: z.string().url() });
 
 // Next.js:  API_URL: process.env.NEXT_PUBLIC_API_URL  (literal access, inlined at build)
 // React/Vite: API_URL: import.meta.env.VITE_API_URL
+// React/Rsbuild (toolchain rsbuild-oxlint): API_URL: import.meta.env.PUBLIC_API_URL
 export const env = EnvSchema.parse({
   API_URL: process.env.NEXT_PUBLIC_API_URL,
 });
@@ -55,7 +56,8 @@ export const serverEnv = z
 ```
 
 Code always reads `env.API_URL` / `serverEnv.API_URL`; only `env.ts` knows the
-mode-specific variable name. Anything prefixed `NEXT_PUBLIC_` / `VITE_` is
+mode-specific variable name. Anything prefixed `NEXT_PUBLIC_` / `VITE_` /
+Rsbuild `PUBLIC_` is
 shipped to the browser — never put secrets there (see `security.md`).
 
 ## Token strategy

@@ -21,6 +21,10 @@ v7 ships everything from `react-router` (DOM pieces from `react-router/dom`).
 An existing project importing `react-router-dom` v7 may keep it — but one
 import source per project, never both.
 
+Toolchain `rsbuild-oxlint`: `rsbuild.config.ts` with `pluginReact` +
+`pluginSass` instead (`toolchain-rsbuild-oxlint.md`); React Router needs no
+bundler plugin in either toolchain.
+
 ```ts
 // vite.config.ts
 import path from "node:path";
